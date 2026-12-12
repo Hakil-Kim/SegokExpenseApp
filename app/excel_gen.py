@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import openpyxl
+from openpyxl.styles import Alignment
 from openpyxl.worksheet.worksheet import Worksheet
 
 
@@ -122,15 +123,16 @@ def generate_expenditure_resolution(
         ws[f"B{row_idx}"] = item.get("account_name", "").strip()
         ws[f"D{row_idx}"] = item.get("description", "").strip()
         ws[f"I{row_idx}"] = amt
-        if not ws[f"I{row_idx}"].number_format or ws[f"I{row_idx}"].number_format == "General":
-            ws[f"I{row_idx}"].number_format = "#,##0"
+        # 회계 서식(_ * #,##0_)은 PDF 변환 시 공백 채움 문자가 □로 깨질 수 있어 표준 숫자 서식+우측 정렬 사용
+        ws[f"I{row_idx}"].number_format = "#,##0"
+        ws[f"I{row_idx}"].alignment = Alignment(horizontal="right", vertical="center")
 
     # 총 청구금액 한글 표기 및 합계 수식
     kor_amt = number_to_korean_accounting(total_amount)
     ws["B9"] = f"일금               {kor_amt}원      정"
     ws["H9"] = "=SUM(I14:J19)"
-    if not ws["H9"].number_format or ws["H9"].number_format == "General":
-        ws["H9"].number_format = "#,##0"
+    ws["H9"].number_format = "#,##0"
+    ws["H9"].alignment = Alignment(horizontal="right", vertical="center")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(output_path)
