@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 import zipfile
@@ -62,17 +63,27 @@ def read_local_version_info(project_root: Path) -> dict[str, Any]:
 def _is_updatable_relpath(rel_posix: str) -> bool:
     if not rel_posix or rel_posix.endswith("/"):
         return False
-    # 사용자 데이터 절대 보호
-    if rel_posix.startswith(("app/data/", "app/uploads/", "output/", "영수증/", ".venv/", "dist/")):
+    norm = unicodedata.normalize("NFC", rel_posix)
+    # 사용자 데이터 및 배포용 설치 파일(.exe) 절대 보호/제외
+    if norm.startswith((
+        "app/data/",
+        "app/uploads/",
+        "output/",
+        "영수증/",
+        "logs/",
+        ".venv/",
+        "dist/",
+        "설치프로그램(build완료)/",
+    )):
         return False
-    if rel_posix.lower().endswith(".xlsx"):
+    if norm.lower().endswith((".xlsx", ".exe")):
         return False
 
-    if rel_posix in ALLOWED_EXACT_FILES:
+    if norm in ALLOWED_EXACT_FILES:
         return True
-    if any(rel_posix.startswith(prefix) for prefix in ALLOWED_PREFIXES):
+    if any(norm.startswith(prefix) for prefix in ALLOWED_PREFIXES):
         return True
-    p = Path(rel_posix)
+    p = Path(norm)
     if len(p.parts) == 2 and p.parts[0] == "app" and p.suffix.lower() in ALLOWED_APP_ROOT_EXTS:
         return True
     return False
