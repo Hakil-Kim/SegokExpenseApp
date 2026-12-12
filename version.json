@@ -1,6 +1,6 @@
 {
-  "version": "1.0.3",
+  "version": "1.0.4",
   "repo": "Hakil-Kim/SegokExpenseApp",
   "branch": "main",
-  "notes": "로그 파일 다운로드 시 Content-Length 불일치 오류 수정 (.txt 저장)"
+  "notes": "업데이트 확인 시 GitHub API 실시간 조회 적용 (CDN 캐시 지연 제거)"
 }

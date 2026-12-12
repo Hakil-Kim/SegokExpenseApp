@@ -78,19 +78,38 @@ def _is_updatable_relpath(rel_posix: str) -> bool:
     return False
 
 
-def check_for_updates(project_root: Path) -> dict[str, Any]:
-    """GitHub 저장소의 최신 version.json을 조회해 업데이트 가능 여부를 반환한다."""
-    local = read_local_version_info(project_root)
-    repo = str(local.get("repo") or DEFAULT_REPO).strip()
-    branch = str(local.get("branch") or DEFAULT_BRANCH).strip()
-    current_ver = str(local.get("version") or "1.0.0").strip()
+def _fetch_remote_version_json(repo: str, branch: str) -> dict[str, Any]:
+    """1순위: GitHub API(실시간, CDN 캐시 없음) / 2순위: raw.githubusercontent.com 폴백."""
+    api_url = f"https://api.github.com/repos/{repo}/contents/version.json?ref={branch}"
+    api_req = urllib.request.Request(
+        api_url,
+        headers={
+            "User-Agent": "SegokExpenseApp-Updater",
+            "Accept": "application/vnd.github.raw+json",
+            "Cache-Control": "no-cache",
+        },
+    )
+    try:
+        with urllib.request.urlopen(api_req, timeout=15) as resp:
+            return json.loads(resp.read().decode("utf-8-sig"))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            raise RuntimeError(
+                f"GitHub 저장소({repo})에서 version.json을 찾을 수 없습니다. "
+                "최신 코드가 GitHub에 업로드되어 있는지 확인해 주세요."
+            )
+        # 403(rate limit) 등 기타 HTTP 오류 시 raw URL로 폴백
+    except Exception:
+        pass
 
     raw_url = f"https://raw.githubusercontent.com/{repo}/{branch}/version.json?t={int(time.time())}"
-    req = urllib.request.Request(raw_url, headers={"User-Agent": "SegokExpenseApp-Updater"})
-
+    raw_req = urllib.request.Request(
+        raw_url,
+        headers={"User-Agent": "SegokExpenseApp-Updater", "Cache-Control": "no-cache"},
+    )
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            remote_data = json.loads(resp.read().decode("utf-8-sig"))
+        with urllib.request.urlopen(raw_req, timeout=15) as resp:
+            return json.loads(resp.read().decode("utf-8-sig"))
     except urllib.error.HTTPError as e:
         if e.code == 404:
             raise RuntimeError(
@@ -100,6 +119,16 @@ def check_for_updates(project_root: Path) -> dict[str, Any]:
         raise RuntimeError(f"GitHub 업데이트 확인 실패 (HTTP {e.code})")
     except Exception as e:
         raise RuntimeError(f"인터넷 연결 또는 GitHub 접속에 실패했습니다: {e}")
+
+
+def check_for_updates(project_root: Path) -> dict[str, Any]:
+    """GitHub 저장소의 최신 version.json을 조회해 업데이트 가능 여부를 반환한다."""
+    local = read_local_version_info(project_root)
+    repo = str(local.get("repo") or DEFAULT_REPO).strip()
+    branch = str(local.get("branch") or DEFAULT_BRANCH).strip()
+    current_ver = str(local.get("version") or "1.0.0").strip()
+
+    remote_data = _fetch_remote_version_json(repo, branch)
 
     latest_ver = str(remote_data.get("version") or current_ver).strip()
     notes = str(remote_data.get("notes") or "").strip()
