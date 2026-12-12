@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -384,16 +384,24 @@ def api_apply_update() -> dict[str, Any]:
 
 
 @app.get("/api/logs/download")
-def api_download_logs() -> FileResponse:
-    """오류 진단용 로그 파일(logs/app.log)을 다운로드한다."""
+def api_download_logs() -> Response:
+    """오류 진단용 로그 파일(logs/app.log)을 메모리로 안전하게 읽어 다운로드한다."""
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
-    if not LOG_FILE.exists():
-        LOG_FILE.write_text("로그 기록이 아직 없습니다.\n", encoding="utf-8")
+    for h in logger.handlers:
+        try:
+            h.flush()
+        except Exception:
+            pass
+    if LOG_FILE.exists():
+        data = LOG_FILE.read_bytes()
+    else:
+        data = "로그 기록이 아직 없습니다.\n".encode("utf-8")
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    return FileResponse(
-        path=str(LOG_FILE),
+    fname = f"SegokExpenseApp_log_{stamp}.txt"
+    return Response(
+        content=data,
         media_type="text/plain; charset=utf-8",
-        filename=f"SegokExpenseApp_log_{stamp}.log",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
     )
 
 

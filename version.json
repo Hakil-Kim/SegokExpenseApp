@@ -1,6 +1,6 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "repo": "Hakil-Kim/SegokExpenseApp",
   "branch": "main",
-  "notes": "자동 오류 로그 파일 저장(logs/app.log) 및 웹 화면 로그 다운로드 버튼 추가"
+  "notes": "로그 파일 다운로드 시 Content-Length 불일치 오류 수정 (.txt 저장)"
 }
