@@ -1,0 +1,15 @@
+# 개인정보·계좌·영수증·실제 회계 파일 (Public 저장소 업로드 차단)
+app/data/
+app/uploads/
+영수증/
+output/
+*.xlsx
+
+# Python / 가상환경 / 빌드 산출물 / OS 캐시
+.venv/
+__pycache__/
+*.py[cod]
+dist/
+*.log
+.DS_Store
+Thumbs.db

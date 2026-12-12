@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>세곡사랑의교회 유치부 경비지출 자동화</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #059669;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    header .sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+    main { max-width: 1280px; margin: 20px auto 60px; padding: 0 20px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 16px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .step-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .grid { display: grid; gap: 12px; }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+    .grid-step2 {
+      grid-template-columns: 110px 110px 160px 160px minmax(240px, 1fr) 95px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .grid-step2 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    input[type="text"], input[type="number"], input[type="date"], select {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      color: var(--text);
+      background: #fff;
+      width: 100%;
+    }
+    input:focus, select:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all .15s;
+    }
+    button:hover { background: #f1f5f9; }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.success { background: var(--success); color: #fff; border-color: var(--success); }
+    button.success:hover { background: #047857; }
+    button.danger { color: var(--danger); border-color: #fecaca; background: #fff5f5; }
+    button.danger:hover { background: #fee2e2; }
+    button.sm { padding: 4px 8px; font-size: 12px; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 26px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .dropzone.dragover { border-color: var(--primary); background: #eff6ff; }
+    .dropzone p { margin: 4px 0; color: var(--muted); font-size: 13px; }
+    .dropzone .big { font-size: 15px; font-weight: 700; color: var(--text); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; vertical-align: middle; }
+    th { background: #f8fafc; font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; text-align: center; }
+    th.num { text-align: center; }
+    .receipt-table { table-layout: fixed; min-width: 860px; }
+    .receipt-table th, .receipt-table td { padding: 8px 4px; }
+    .receipt-table input[type="text"],
+    .receipt-table select { padding: 6px 6px; font-size: 13px; }
+    .receipt-table input[type="date"] { padding: 6px 4px; font-size: 13px; letter-spacing: -0.3px; }
+    .receipt-table input[type="date"]::-webkit-calendar-picker-indicator { margin-left: 0; padding: 0; }
+    .receipt-table td:first-child,
+    .receipt-table td:nth-child(2),
+    .receipt-table td:last-child { text-align: center; }
+    .receipt-table td:last-child button { white-space: nowrap; }
+    .thumb {
+      width: 46px; height: 46px; object-fit: cover; border-radius: 6px;
+      border: 1px solid var(--border); cursor: zoom-in; background: #f1f5f9;
+    }
+    .bulk-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 12px; font-size: 13px;
+    }
+    .bulk-bar select, .bulk-bar input { width: auto; min-width: 125px; padding: 6px 8px; }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .pill-ok { background: #dcfce7; color: #166534; }
+    .pill-warn { background: #fef3c7; color: #92400e; }
+    .pill-err { background: #fee2e2; color: #991b1b; }
+    .dup-alert {
+      background: #fff1f2; border: 1px solid #fecdd3; border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 12px; font-size: 13px; color: #881337;
+    }
+    .dup-alert.suspect-only { background: #fffbeb; border-color: #fde68a; color: #78350f; }
+    .dup-alert ul { margin: 6px 0 0 18px; padding: 0; }
+    .dup-alert li { margin: 3px 0; }
+    tr.row-dup-exact { background: #fff1f2; }
+    tr.row-dup-suspect { background: #fffbeb; }
+
+    .ledger-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #fcfdff;
+    }
+    .ledger-head {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 10px;
+    }
+    .mode-tabs { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .mode-tab {
+      flex: 1; min-width: 240px; border: 2px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; cursor: pointer; background: #fff; text-align: left;
+    }
+    .mode-tab.active { border-color: var(--primary); background: #eff6ff; }
+    .mode-tab strong { display: block; font-size: 14px; margin-bottom: 2px; }
+    .mode-tab span { font-size: 12px; color: var(--muted); }
+
+    .result-box {
+      background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 16px; margin-top: 14px;
+    }
+    .result-box h3 { margin: 0 0 10px; color: #166534; font-size: 15px; }
+    .file-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 8px 10px; background: #fff; border: 1px solid #dcfce7; border-radius: 8px; margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 12px; max-width: 760px; width: 100%;
+      max-height: 90vh; overflow: auto; padding: 20px;
+    }
+    .img-modal img { max-width: 100%; max-height: 78vh; display: block; margin: 0 auto; border-radius: 8px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-size: 13px; display: none; z-index: 60;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    .toast.show { display: block; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>세곡사랑의교회 유치부 경비지출 자동화</h1>
+      <div class="sub" id="tplStatus">템플릿 확인 중...</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span id="draftStatus" style="font-size:12px; color:#94a3b8;">임시저장 대기</span>
+      <button id="btnUndo" onclick="undo()" disabled title="실행 취소 (Cmd/Ctrl+Z)">↩ 실행취소</button>
+      <button id="btnRedo" onclick="redo()" disabled title="다시 실행 (Cmd/Ctrl+Shift+Z)">↪ 다시실행</button>
+      <button onclick="saveDraftNow(true)">💾 임시저장</button>
+      <button class="danger" onclick="resetDraft()">🧹 작업 초기화</button>
+      <button onclick="openOwnerModal()">👤 예금주·계좌 관리</button>
+      <button id="btnUpdate" onclick="checkAndApplyUpdate()" title="GitHub에서 최신 프로그램 확인 및 업데이트">🔄 업데이트</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- STEP 1: 월별예산집행내역(전월_예산집행목록) 설정 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="step-badge">1단계</span> 월별예산집행내역 (전월_예산집행목록) 설정</h2>
+        <button class="sm" onclick="saveDraftNow(true)">💾 임시저장</button>
+      </div>
+
+      <div class="mode-tabs">
+        <div class="mode-tab active" id="tabReset" onclick="setBudgetMode('reset')">
+          <strong>① 격월 새로 작성 (확정된 월별예산신청서 첨부)</strong>
+          <span>확정된 월별예산신청서(.xlsx)를 첨부하면 예산 입금액을 자동 불러오고 전월_예산집행목록을 새로 작성합니다.</span>
+        </div>
+        <div class="mode-tab" id="tabAppend" onclick="setBudgetMode('append')">
+          <strong>② 기존 내역 아래에 이어서 추가 (누적)</strong>
+          <span>output/{년도_월}/ 폴더에 이미 생성된 1차 정산 파일 아래에 2차 정산 지출 내역을 이어서 추가합니다.</span>
+        </div>
+      </div>
+
+      <!-- ① 새로 작성 모드: 확정된 월별예산신청서 첨부 (필수) -->
+      <div id="budgetUploadBox" style="margin-bottom:14px;">
+        <div class="dropzone" id="budgetDropzone" style="padding:18px;" onclick="document.getElementById('budgetFileInput').click()">
+          <div class="big" style="font-size:14px;">📎 확정된 월별예산신청서 (.xlsx) 파일을 첨부하세요 (필수)</div>
+          <p id="budgetUploadStatus">클릭하거나 파일을 끌어다 놓으면 '금월예산신청서'의 확정 금액을 아래 예산 입금 내역에 자동으로 채워줍니다.</p>
+          <input type="file" id="budgetFileInput" accept=".xlsx" style="display:none" onchange="handleBudgetFile(this.files[0])" />
+        </div>
+      </div>
+
+      <!-- ② 이어서 추가 모드: output/ 내 기존 파일 선택 -->
+      <div id="budgetAppendBox" style="display:none; margin-bottom:14px;">
+        <label class="field">이어서 추가할 기존 예산집행내역 파일 (output/{년도_월}/)
+          <select id="budgetBasePath" onchange="onSelectAppendBase()"></select>
+        </label>
+      </div>
+
+      <div class="grid grid-3" style="margin-bottom:14px;">
+        <label class="field">집행월 표기 (K3 셀)
+          <input type="text" id="execMonthLabel" value="11,12 월" placeholder="예: 11,12 월" />
+        </label>
+        <label class="field" style="grid-column: span 2;">저장할 예산집행내역 파일명 (.xlsx)
+          <input type="text" id="budgetOutputName" placeholder="확정 파일을 첨부하면 자동으로 채워집니다" />
+        </label>
+      </div>
+
+      <!-- 격월 새로 작성 시 입금 내역 입력 -->
+      <div id="depositSection" style="padding:14px; background:#f8fafc; border:1px solid var(--border); border-radius:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:13px;">💰 예산 입금 내역 (전월_예산집행목록 9행부터 입력)</strong>
+          <button class="sm" onclick="addDepositRow()">➕ 입금 행 추가</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:130px;">입금 거래일 (E열)</th>
+              <th style="width:160px;">보낸분 (F열)</th>
+              <th style="width:140px;">입금액 (G열)</th>
+              <th style="width:150px;">계정과목명 (J열)</th>
+              <th>비고 (선택)</th>
+              <th style="width:50px;">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="depositTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- STEP 2: 기본 정보 & 영수증 업로드 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="step-badge">2단계</span> 기본 정보 입력 및 영수증 불러오기</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="sm" onclick="saveDraftNow(true)">💾 임시저장</button>
+        </div>
+      </div>
+
+      <div class="grid grid-step2" style="margin-bottom:14px;">
+        <label class="field">신청자 (B6)
+          <input type="text" id="applicant" value="김 학 일" />
+        </label>
+        <label class="field">부서 (B7)
+          <input type="text" id="department" value="유 치 부" />
+        </label>
+        <label class="field">지출결의서 신청일 (D열)
+          <input type="date" id="applyDate" onchange="syncYYYYMM()" />
+        </label>
+        <label class="field">실제 출금 거래일 (E열)
+          <input type="date" id="txDate" />
+        </label>
+        <label class="field">파일명 연월 (격월 자동)
+          <input type="text" id="fileYYYYMM" placeholder="예: 202611" maxlength="6" oninput="updateBimonthlyHint()" onblur="normalizeFileYYYYMMInput()" />
+          <span id="bimonthlyHint" class="muted" style="font-size:11px; white-space:nowrap;"></span>
+        </label>
+        <label class="field">시작 대장 No
+          <input type="number" id="startLedgerNo" value="1" min="1" />
+        </label>
+      </div>
+
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        <div class="big">📎 영수증 이미지 파일을 여기에 끌어다 놓거나 클릭하여 선택하세요</div>
+        <p>PNG, JPG, HEIC 지원 · macOS 로컬 Vision OCR로 거래일·금액·가맹점·카드 끝자리를 자동 인식합니다.</p>
+        <input type="file" id="fileInput" multiple accept="image/*" style="display:none" onchange="handleFiles(this.files)" />
+      </div>
+      <div id="ocrProgress" class="muted" style="margin-top:8px;"></div>
+    </section>
+
+    <!-- STEP 3: OCR 결과 검수 테이블 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="step-badge">3단계</span> 영수증 내역 검수 및 분류 (<span id="receiptCount">0</span>건 / 합계 <span id="receiptTotal">0</span>원)</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="sm" onclick="saveDraftNow(true)">💾 임시저장</button>
+          <button class="sm" onclick="addManualReceipt()">➕ 수동 행 추가</button>
+          <button class="danger sm" onclick="clearReceipts()">전체 비우기</button>
+          <button class="primary" onclick="autoSplitLedgers()">🔄 대장 자동 분할 (예금주별 · 최대 6건)</button>
+        </div>
+      </div>
+
+      <div id="dupAlertBox" style="display:none;"></div>
+
+      <div class="bulk-bar">
+        <strong>선택 항목 일괄 지정:</strong>
+        <select id="bulkOwner"><option value="">예금주 선택</option></select>
+        <select id="bulkAccount"><option value="">계정과목명 선택</option></select>
+        <input type="text" id="bulkDesc" placeholder="비고/내역 (선택)" />
+        <button class="sm primary" onclick="applyBulk()">선택 행에 적용</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="receipt-table">
+          <thead>
+            <tr>
+              <th style="width:30px;"><input type="checkbox" id="chkAll" onchange="toggleAllChecks(this.checked)" /></th>
+              <th style="width:54px;">영수증</th>
+              <th style="width:126px;">결제일</th>
+              <th style="width:145px;">가맹점 / 카드</th>
+              <th style="width:94px;">금액(원)</th>
+              <th style="width:88px;">예금주</th>
+              <th style="width:104px;">계정과목명</th>
+              <th>내역 (비고)</th>
+              <th style="width:54px;">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="receiptTbody">
+            <tr><td colspan="9" style="text-align:center; padding:26px; color:var(--muted);">2단계에서 영수증 이미지를 업로드하거나 [➕ 수동 행 추가]를 눌러 입력해 주세요.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- STEP 4: 대장별 미리보기 및 순서/분할 조정 + 문서 일괄 생성 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="step-badge">4단계</span> 지출결의서 대장별 미리보기 및 문서 일괄 생성 (<span id="ledgerCount">0</span>개 대장)</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="sm" onclick="saveDraftNow(true)">💾 임시저장</button>
+          <button onclick="addEmptyLedger()">➕ 빈 대장 추가</button>
+        </div>
+      </div>
+      <div class="muted" style="margin-bottom:12px;">
+        규칙: 대장 1개당 <strong>예금주 1명</strong>, <strong>최대 6개 영수증</strong>까지 입력됩니다. 각 항목의 순서를 위/아래로 바꾸거나 다른 대장으로 이동할 수 있습니다.
+      </div>
+      <div id="ledgersContainer" style="margin-bottom:18px;">
+        <div class="muted" style="text-align:center; padding:20px;">3단계에서 [대장 자동 분할] 버튼을 눌러 지출결의서를 구성해 주세요.</div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; gap:14px; align-items:center; flex-wrap:wrap; padding-top:14px; border-top:1px solid var(--border);">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:8px 14px; font-size:13px;">
+          <strong style="color:var(--text);">지출결의서 형식:</strong>
+          <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="radio" name="expenditureFormat" value="xlsx" checked style="width:auto;" />
+            엑셀(.xlsx)만 <span class="muted">(기본)</span>
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="radio" name="expenditureFormat" value="pdf" style="width:auto;" />
+            합본 PDF만 <span class="muted">(결의서+영수증)</span>
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="radio" name="expenditureFormat" value="both" style="width:auto;" />
+            엑셀 + 합본 PDF 둘 다
+          </label>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; margin-left:auto;">
+          <span id="genStatus" class="muted"></span>
+          <button class="success" id="btnGenerate" style="padding:12px 22px; font-size:15px;" onclick="generateAll()">
+            ✨ 지출결의서 & 예산집행내역 일괄 생성
+          </button>
+        </div>
+      </div>
+
+      <div id="resultBox" class="result-box" style="display:none;"></div>
+    </section>
+  </main>
+
+  <!-- 예금주 관리 모달 -->
+  <div class="modal-backdrop" id="ownerModal">
+    <div class="modal">
+      <div class="card-header">
+        <h3 class="card-title">👤 예금주 · 계좌번호 관리</h3>
+        <button class="sm" onclick="closeOwnerModal()">닫기</button>
+      </div>
+      <p class="muted" style="margin-top:0;">예금주별 계좌번호를 등록해 두면 지출결의서 작성 시 예금주를 선택할 때 계좌번호가 자동으로 입력됩니다.</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:140px;">예금주명</th>
+            <th>계좌번호 (지출결의서 B10)</th>
+            <th style="width:50px;">삭제</th>
+          </tr>
+        </thead>
+        <tbody id="ownerTbody"></tbody>
+      </table>
+      <div style="display:flex; justify-content:space-between; margin-top:14px;">
+        <button onclick="addOwnerRow()">➕ 예금주 추가</button>
+        <div style="display:flex; gap:8px;">
+          <button onclick="closeOwnerModal()">취소</button>
+          <button class="primary" onclick="saveOwners()">저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 영수증 이미지 확대 모달 -->
+  <div class="modal-backdrop" id="imgModal" onclick="this.classList.remove('open')">
+    <div class="modal img-modal" onclick="event.stopPropagation()">
+      <div class="card-header">
+        <strong id="imgModalTitle">영수증 미리보기</strong>
+        <button class="sm" onclick="document.getElementById('imgModal').classList.remove('open')">닫기</button>
+      </div>
+      <img id="imgModalSrc" src="" alt="영수증" />
+      <pre id="imgModalOcr" style="background:#f8fafc; padding:10px; border-radius:8px; font-size:11px; white-space:pre-wrap; margin-top:10px;"></pre>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+let config = { applicant: "김 학 일", department: "유 치 부", accounts: [], description_presets: [], owners: [] };
+let receipts = [];
+let ledgers = [];
+let deposits = [];
+let budgetMode = "reset";
+let uploadedBudgetPath = "";
+let uploadedBudgetFilename = "";
+let appendBaseFiles = [];
+let draftRestored = false;
+let hasUnsavedChanges = false;
+let lastSavedSnapshot = "";
+let lastSavedTimeText = "";
+let historyStack = [];
+let historyIndex = -1;
+let isRestoringHistory = false;
+let historyDebounceTimer = null;
+const MAX_HISTORY = 50;
+
+function collectDraftState() {
+  return {
+    applicant: document.getElementById("applicant").value,
+    department: document.getElementById("department").value,
+    apply_date: document.getElementById("applyDate").value,
+    tx_date: document.getElementById("txDate").value,
+    file_yyyymm: document.getElementById("fileYYYYMM").value,
+    start_ledger_no: document.getElementById("startLedgerNo").value,
+    receipts,
+    ledgers,
+    budget_mode: budgetMode,
+    uploaded_budget_path: uploadedBudgetPath,
+    uploaded_budget_filename: uploadedBudgetFilename,
+    budget_base_path: document.getElementById("budgetBasePath").value,
+    exec_month_label: document.getElementById("execMonthLabel").value,
+    budget_output_name: document.getElementById("budgetOutputName").value,
+    expenditure_format: getSelectedExpenditureFormat(),
+    deposits,
+  };
+}
+
+function getSelectedExpenditureFormat() {
+  const checked = document.querySelector('input[name="expenditureFormat"]:checked');
+  return checked ? checked.value : "xlsx";
+}
+
+function updateDraftStatusUI() {
+  const st = document.getElementById("draftStatus");
+  if (!st) return;
+  if (hasUnsavedChanges) {
+    st.textContent = "● 미저장 변경 있음";
+    st.style.color = "#fbbf24";
+  } else if (lastSavedTimeText) {
+    st.textContent = `💾 임시저장됨 (${lastSavedTimeText})`;
+    st.style.color = "#94a3b8";
+  } else {
+    st.textContent = "임시저장 대기";
+    st.style.color = "#94a3b8";
+  }
+}
+
+function syncDirtyState(currentSnap) {
+  const snap = currentSnap ?? JSON.stringify(collectDraftState());
+  hasUnsavedChanges = snap !== lastSavedSnapshot;
+  updateDraftStatusUI();
+}
+
+function updateHistoryButtons() {
+  const btnUndo = document.getElementById("btnUndo");
+  const btnRedo = document.getElementById("btnRedo");
+  if (btnUndo) btnUndo.disabled = historyIndex <= 0;
+  if (btnRedo) btnRedo.disabled = historyIndex < 0 || historyIndex >= historyStack.length - 1;
+}
+
+function initHistory() {
+  const snap = JSON.stringify(collectDraftState());
+  historyStack = [snap];
+  historyIndex = 0;
+  lastSavedSnapshot = snap;
+  hasUnsavedChanges = false;
+  updateHistoryButtons();
+  updateDraftStatusUI();
+}
+
+function recordHistory() {
+  if (!draftRestored || isRestoringHistory) return;
+  clearTimeout(historyDebounceTimer);
+  const snap = JSON.stringify(collectDraftState());
+  if (historyIndex >= 0 && historyStack[historyIndex] === snap) {
+    syncDirtyState(snap);
+    return;
+  }
+  historyStack = historyStack.slice(0, historyIndex + 1);
+  historyStack.push(snap);
+  if (historyStack.length > MAX_HISTORY) {
+    historyStack.shift();
+  }
+  historyIndex = historyStack.length - 1;
+  updateHistoryButtons();
+  syncDirtyState(snap);
+}
+
+function scheduleHistoryPush() {
+  if (!draftRestored || isRestoringHistory) return;
+  hasUnsavedChanges = true;
+  updateDraftStatusUI();
+  clearTimeout(historyDebounceTimer);
+  historyDebounceTimer = setTimeout(() => recordHistory(), 600);
+}
+
+function undo() {
+  if (historyIndex <= 0) return;
+  clearTimeout(historyDebounceTimer);
+  historyIndex -= 1;
+  isRestoringHistory = true;
+  try {
+    restoreDraftState(JSON.parse(historyStack[historyIndex]), { silent: true });
+  } finally {
+    isRestoringHistory = false;
+  }
+  updateHistoryButtons();
+  syncDirtyState(historyStack[historyIndex]);
+  showToast("↩ 실행 취소되었습니다.");
+}
+
+function redo() {
+  if (historyIndex < 0 || historyIndex >= historyStack.length - 1) return;
+  clearTimeout(historyDebounceTimer);
+  historyIndex += 1;
+  isRestoringHistory = true;
+  try {
+    restoreDraftState(JSON.parse(historyStack[historyIndex]), { silent: true });
+  } finally {
+    isRestoringHistory = false;
+  }
+  updateHistoryButtons();
+  syncDirtyState(historyStack[historyIndex]);
+  showToast("↪ 다시 실행되었습니다.");
+}
+
+async function saveDraftNow(notify = true) {
+  clearTimeout(historyDebounceTimer);
+  recordHistory();
+  const state = collectDraftState();
+  const snap = JSON.stringify(state);
+  try {
+    const res = await fetch("/api/draft", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: snap,
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const t = (data.saved_at || "").slice(11, 19);
+      lastSavedSnapshot = snap;
+      lastSavedTimeText = t;
+      hasUnsavedChanges = false;
+      updateDraftStatusUI();
+      if (notify) showToast(`임시저장 완료 (${t})`);
+    } else if (notify) {
+      alert("임시저장에 실패했습니다.");
+    }
+  } catch (e) {
+    if (notify) alert("임시저장 중 오류가 발생했습니다.");
+  }
+}
+
+async function resetDraft() {
+  if (!confirm("임시저장된 1~4단계 작업 내용을 모두 초기화하고 새로 시작할까요?\n(예금주·계좌 관리 정보는 유지됩니다)")) return;
+  hasUnsavedChanges = false;
+  await fetch("/api/draft", { method: "DELETE" });
+  location.reload();
+}
+
+function restoreDraftState(d, { silent = false } = {}) {
+  if (!d) return;
+  if (d.applicant !== undefined) document.getElementById("applicant").value = d.applicant;
+  if (d.department !== undefined) document.getElementById("department").value = d.department;
+  if (d.apply_date !== undefined) document.getElementById("applyDate").value = d.apply_date;
+  if (d.tx_date !== undefined) document.getElementById("txDate").value = d.tx_date;
+  if (d.file_yyyymm !== undefined) document.getElementById("fileYYYYMM").value = toBimonthlyYYYYMM(d.file_yyyymm);
+  updateBimonthlyHint();
+  if (d.start_ledger_no !== undefined) document.getElementById("startLedgerNo").value = d.start_ledger_no;
+
+  receipts = Array.isArray(d.receipts) ? d.receipts : [];
+  ledgers = Array.isArray(d.ledgers) ? d.ledgers : [];
+  deposits = Array.isArray(d.deposits) ? d.deposits : [];
+
+  uploadedBudgetPath = d.uploaded_budget_path || "";
+  uploadedBudgetFilename = d.uploaded_budget_filename || "";
+  const uploadStatusEl = document.getElementById("budgetUploadStatus");
+  if (uploadedBudgetPath && uploadedBudgetFilename) {
+    const depSum = deposits.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    uploadStatusEl.innerHTML =
+      `<strong style="color:var(--success);">✅ 첨부 복원됨: ${esc(uploadedBudgetFilename)}</strong> (예산 입금 ${deposits.length}건 · 합계 ${depSum.toLocaleString()}원)`;
+  } else if (uploadStatusEl) {
+    uploadStatusEl.textContent = "클릭하거나 파일을 끌어다 놓으면 '금월예산신청서'의 확정 금액을 아래 예산 입금 내역에 자동으로 채워줍니다.";
+  }
+
+  if (d.exec_month_label !== undefined) document.getElementById("execMonthLabel").value = d.exec_month_label;
+  if (d.budget_output_name !== undefined) document.getElementById("budgetOutputName").value = d.budget_output_name;
+  if (d.expenditure_format) {
+    const radio = document.querySelector(`input[name="expenditureFormat"][value="${d.expenditure_format}"]`);
+    if (radio) radio.checked = true;
+  }
+
+  setBudgetMode(d.budget_mode === "append" ? "append" : "reset", { fromRestore: true });
+  if (d.budget_base_path !== undefined) {
+    document.getElementById("budgetBasePath").value = d.budget_base_path;
+  }
+
+  renderReceipts();
+  renderLedgers();
+  renderDeposits();
+
+  if (!silent) {
+    const t = (d.saved_at || "").slice(11, 19);
+    lastSavedTimeText = t;
+    showToast("임시저장된 작업 내용을 복원했습니다.");
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3000);
+}
+
+function todayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function toBimonthlyYYYYMM(raw6) {
+  const clean = String(raw6 || "").replace(/\D/g, "");
+  if (clean.length !== 6) return clean;
+  const y = clean.slice(0, 4);
+  const m = parseInt(clean.slice(4, 6), 10);
+  if (m >= 1 && m <= 12) {
+    const bm = m % 2 === 1 ? m : m - 1;
+    return `${y}${String(bm).padStart(2, "0")}`;
+  }
+  return clean;
+}
+
+function syncYYYYMM() {
+  const v = document.getElementById("applyDate").value;
+  if (v && v.length >= 7) {
+    document.getElementById("fileYYYYMM").value = toBimonthlyYYYYMM(v.slice(0, 7).replace("-", ""));
+  }
+  updateBimonthlyHint();
+}
+
+function normalizeFileYYYYMMInput() {
+  const el = document.getElementById("fileYYYYMM");
+  const normalized = toBimonthlyYYYYMM(el.value);
+  if (normalized.length === 6) {
+    el.value = normalized;
+  }
+  updateBimonthlyHint();
+}
+
+function updateBimonthlyHint() {
+  const raw = toBimonthlyYYYYMM(document.getElementById("fileYYYYMM").value);
+  const hint = document.getElementById("bimonthlyHint");
+  if (!hint) return;
+  if (raw.length === 6) {
+    const y = raw.slice(0, 4);
+    const bmStr = raw.slice(4, 6);
+    hint.textContent = `→ 폴더: output/${y}_${bmStr}/ · 파일: _${y}${bmStr}_`;
+    return;
+  }
+  hint.textContent = "홀수 월(01,03,05,07,09,11) 기준 자동 저장";
+}
+
+function getOwnerBankAccount(ownerName) {
+  const found = (config.owners || []).find(o => o.name === ownerName);
+  return found ? (found.bank_account || "") : "";
+}
+
+async function init() {
+  const today = todayStr();
+  document.getElementById("applyDate").value = today;
+  document.getElementById("txDate").value = today;
+  syncYYYYMM();
+
+  const [cfgRes, tplRes, draftRes] = await Promise.all([
+    fetch("/api/config"),
+    fetch("/api/templates"),
+    fetch("/api/draft"),
+  ]);
+  config = await cfgRes.json();
+  const tpl = await tplRes.json();
+  const draftData = await draftRes.json();
+
+  document.getElementById("applicant").value = config.applicant || "김 학 일";
+  document.getElementById("department").value = config.department || "유 치 부";
+
+  document.getElementById("tplStatus").textContent =
+    `지출결의서 템플릿: ${tpl.expenditure_template || "없음"}  |  월별예산 템플릿: ${tpl.budget_template || "없음"}`;
+
+  populateAppendBaseSelect(tpl.budget_base_files || []);
+
+  refreshSelectOptions();
+  deposits = [];
+  renderDeposits();
+
+  if (draftData && draftData.exists && draftData.draft) {
+    restoreDraftState(draftData.draft);
+  }
+  draftRestored = true;
+  initHistory();
+
+  // 메인 영역 입력/변경 시 Undo/Redo 이력 기록 및 미저장 상태 표시 (자동 저장 없음)
+  const mainEl = document.querySelector("main");
+  if (mainEl) {
+    mainEl.addEventListener("input", () => scheduleHistoryPush());
+    mainEl.addEventListener("change", () => recordHistory());
+  }
+
+  // 단축키: 텍스트 입력 칸 밖에서 Cmd/Ctrl+Z (실행취소), Cmd/Ctrl+Shift+Z 또는 Ctrl+Y (다시실행)
+  document.addEventListener("keydown", (e) => {
+    const mod = e.metaKey || e.ctrlKey;
+    if (!mod) return;
+    const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+    const type = (document.activeElement && document.activeElement.type || "").toLowerCase();
+    const isTextInput = tag === "textarea" || (tag === "input" && ["text", "number", "search", "email", "url", "password"].includes(type));
+    if (isTextInput) return;
+
+    const key = e.key.toLowerCase();
+    if (key === "z" && !e.shiftKey) {
+      e.preventDefault();
+      undo();
+    } else if ((key === "z" && e.shiftKey) || (key === "y" && !e.metaKey)) {
+      e.preventDefault();
+      redo();
+    }
+  });
+
+  // 미저장 변경사항이 있을 때 실수로 새로고침/탭 닫기 방지
+  window.addEventListener("beforeunload", (e) => {
+    if (!hasUnsavedChanges) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+}
+
+function populateAppendBaseSelect(files) {
+  appendBaseFiles = files || [];
+  const baseSel = document.getElementById("budgetBasePath");
+  baseSel.innerHTML = "";
+  if (!appendBaseFiles.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "output/ 폴더에 아직 생성된 예산집행내역 파일이 없습니다";
+    baseSel.appendChild(opt);
+    return;
+  }
+  appendBaseFiles.forEach(f => {
+    const opt = document.createElement("option");
+    opt.value = f.path;
+    opt.textContent = f.label;
+    baseSel.appendChild(opt);
+  });
+}
+
+function onSelectAppendBase({ silent = false } = {}) {
+  const val = document.getElementById("budgetBasePath").value;
+  const found = appendBaseFiles.find(f => f.path === val);
+  if (found && found.filename) {
+    document.getElementById("budgetOutputName").value = found.filename;
+  }
+  if (found && found.next_ledger_no && !silent) {
+    document.getElementById("startLedgerNo").value = found.next_ledger_no;
+    showToast(`기존 대장 번호를 확인해 시작 대장 No를 ${found.next_ledger_no}로 자동 설정했습니다.`);
+  }
+}
+
+async function handleBudgetFile(file) {
+  if (!file) return;
+  const statusEl = document.getElementById("budgetUploadStatus");
+  statusEl.textContent = `⏳ '${file.name}' 분석 중...`;
+  const fd = new FormData();
+  fd.append("file", file);
+  try {
+    const res = await fetch("/api/upload-budget", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "파일 분석 실패");
+
+    uploadedBudgetPath = data.uploaded_path;
+    uploadedBudgetFilename = data.original_filename;
+    document.getElementById("budgetOutputName").value = uploadedBudgetFilename;
+    if (data.month_label) {
+      document.getElementById("execMonthLabel").value = data.month_label;
+    }
+
+    const defaultDate = document.getElementById("applyDate").value || todayStr();
+    deposits = (data.deposits || []).map(d => ({
+      date: defaultDate,
+      sender: d.sender || "세곡사랑의교회",
+      amount: Number(d.amount) || 0,
+      account_name: d.account_name || "",
+      note: d.note || "",
+    }));
+    renderDeposits();
+
+    const depSum = deposits.reduce((s, d) => s + (Number(d.amount) || 0), 0);
+    statusEl.innerHTML = `<strong style="color:var(--success);">✅ 첨부 완료: ${esc(uploadedBudgetFilename)}</strong> (예산 입금 ${deposits.length}건 · 합계 ${depSum.toLocaleString()}원 자동 입력됨)`;
+    showToast(`확정 예산서 첨부 및 입금액 ${deposits.length}건 자동 불러오기 완료!`);
+    recordHistory();
+  } catch (err) {
+    uploadedBudgetPath = "";
+    uploadedBudgetFilename = "";
+    statusEl.innerHTML = `<span style="color:var(--danger);">❌ ${esc(err.message)}</span>`;
+    alert(err.message);
+  }
+  document.getElementById("budgetFileInput").value = "";
+}
+
+// 예산서 드래그&드롭
+const bdz = document.getElementById("budgetDropzone");
+if (bdz) {
+  bdz.addEventListener("dragover", e => { e.preventDefault(); bdz.classList.add("dragover"); });
+  bdz.addEventListener("dragleave", () => bdz.classList.remove("dragover"));
+  bdz.addEventListener("drop", e => {
+    e.preventDefault();
+    bdz.classList.remove("dragover");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleBudgetFile(e.dataTransfer.files[0]);
+    }
+  });
+}
+
+function refreshSelectOptions() {
+  const bulkOwner = document.getElementById("bulkOwner");
+  bulkOwner.innerHTML = `<option value="">예금주 선택</option>` +
+    (config.owners || []).map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join("");
+
+  const bulkAccount = document.getElementById("bulkAccount");
+  bulkAccount.innerHTML = `<option value="">계정과목명 선택</option>` +
+    (config.accounts || []).map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function formatMoney(v) {
+  const n = Number(String(v ?? "").replace(/[^\d-]/g, "")) || 0;
+  return n.toLocaleString("ko-KR");
+}
+
+function parseMoney(v) {
+  return Number(String(v ?? "").replace(/[^\d-]/g, "")) || 0;
+}
+
+function onMoneyInput(el, setter) {
+  const num = parseMoney(el.value);
+  setter(num);
+  el.value = num ? formatMoney(num) : "0";
+}
+
+// Drag & Drop
+const dz = document.getElementById("dropzone");
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+dz.addEventListener("drop", e => {
+  e.preventDefault();
+  dz.classList.remove("dragover");
+  handleFiles(e.dataTransfer.files);
+});
+
+async function handleFiles(fileList) {
+  if (!fileList || !fileList.length) return;
+  const fd = new FormData();
+  for (const f of fileList) fd.append("files", f);
+  document.getElementById("ocrProgress").textContent = `⏳ 영수증 ${fileList.length}장 로컬 OCR 인식 중...`;
+  try {
+    const res = await fetch("/api/ocr", { method: "POST", body: fd });
+    const data = await res.json();
+    appendOcrItems(data.items || []);
+    document.getElementById("ocrProgress").textContent = `✅ ${fileList.length}장 인식 완료`;
+    showToast(`영수증 ${fileList.length}장 인식 완료`);
+  } catch (err) {
+    document.getElementById("ocrProgress").textContent = `❌ 오류: ${err.message}`;
+  }
+  document.getElementById("fileInput").value = "";
+}
+
+async function openReceiptFolder() {
+  try {
+    const res = await fetch("/api/open-receipt-folder", { method: "POST" });
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      throw new Error(e.detail || "폴더 열기 실패");
+    }
+    showToast("📂 Finder에서 영수증 폴더를 열었습니다.");
+  } catch (err) {
+    alert(`Finder 열기 오류: ${err.message}`);
+  }
+}
+
+async function loadReceiptFolder() {
+  document.getElementById("ocrProgress").textContent = `⏳ '영수증' 폴더 이미지 로컬 OCR 인식 중...`;
+  try {
+    const res = await fetch("/api/ocr-folder", { method: "POST" });
+    if (!res.ok) {
+      const e = await res.json();
+      throw new Error(e.detail || "불러오기 실패");
+    }
+    const data = await res.json();
+    appendOcrItems(data.items || []);
+    document.getElementById("ocrProgress").textContent = `✅ '영수증' 폴더에서 ${(data.items || []).length}장 인식 완료`;
+    showToast(`${(data.items || []).length}장 인식 완료`);
+  } catch (err) {
+    document.getElementById("ocrProgress").textContent = `❌ ${err.message}`;
+  }
+}
+
+function appendOcrItems(items) {
+  for (const it of items) {
+    // 간단한 기본 내역 추천
+    let defaultAcc = "";
+    let defaultDesc = "";
+    const merch = (it.merchant || "");
+    if (merch.includes("상품권") || merch.includes("다날") || merch.includes("카카오페이")) {
+      defaultAcc = "유치교육";
+      defaultDesc = "암송시상(상품권)";
+    } else if (merch.includes("다이소")) {
+      defaultAcc = "유치교육";
+      defaultDesc = "문구및기타물품()";
+    } else if (merch.includes("엔에이치엔") || merch.includes("쿠팡") || merch.includes("G마켓")) {
+      defaultAcc = "유치간식";
+      if (it.payment_date) {
+        const [, mo, d] = it.payment_date.split("-");
+        defaultDesc = `${parseInt(mo, 10)}월${parseInt(d, 10)}일 주일간식`;
+      } else {
+        defaultDesc = "주일간식";
+      }
+    }
+
+    receipts.push({
+      id: it.id || Math.random().toString(36).slice(2, 10),
+      checked: false,
+      filename: it.filename || "",
+      image_url: it.image_url || "",
+      payment_date: it.payment_date || "",
+      merchant: it.merchant || "",
+      card_last4: it.card_last4 || "",
+      approval_no: it.approval_no || "",
+      file_hash: it.file_hash || "",
+      amount: Number(it.amount) || 0,
+      owner_name: it.owner_name || "",
+      account_name: defaultAcc || (config.accounts[0] || "유치간식"),
+      description: defaultDesc,
+      raw_lines: it.raw_lines || [],
+      error: it.error || null,
+    });
+  }
+  renderReceipts();
+  const dupInfo = analyzeDuplicates();
+  if (dupInfo.exactCount > 0 || dupInfo.suspectCount > 0) {
+    showToast(`⚠️ 중복 영수증이 감지되었습니다! (확실한 중복 ${dupInfo.exactCount}건, 의심 ${dupInfo.suspectCount}건)`);
+  }
+}
+
+function addManualReceipt() {
+  receipts.push({
+    id: Math.random().toString(36).slice(2, 10),
+    checked: false,
+    filename: "수동입력",
+    image_url: "",
+    payment_date: document.getElementById("applyDate").value || todayStr(),
+    merchant: "",
+    card_last4: "",
+    amount: 0,
+    owner_name: (config.owners[0] && config.owners[0].name) || "",
+    account_name: config.accounts[0] || "유치간식",
+    description: "",
+    raw_lines: [],
+    error: null,
+  });
+  renderReceipts();
+  const dupInfo = analyzeDuplicates();
+  if (dupInfo.exactCount > 0 || dupInfo.suspectCount > 0) {
+    showToast(`⚠️ 중복 영수증이 감지되었습니다! (확실한 중복 ${dupInfo.exactCount}건, 의심 ${dupInfo.suspectCount}건)`);
+  }
+}
+
+function clearReceipts() {
+  if (!receipts.length) return;
+  if (!confirm("불러온 영수증 목록을 모두 비울까요?")) return;
+  receipts = [];
+  ledgers = [];
+  renderReceipts();
+  renderLedgers();
+}
+
+function analyzeDuplicates() {
+  // 각 행별 중복 상태와 상세 사유 목록 생성
+  const rowStatus = receipts.map(() => ({ level: "", reasons: [], isDuplicateCopy: false }));
+  const alerts = [];
+
+  const hashFirst = new Map();
+  const approvalFirst = new Map();
+  const fallbackFirst = new Map();
+
+  receipts.forEach((r, idx) => {
+    const label = `${idx + 1}번(${r.filename || r.merchant || "영수증"})`;
+    // 1) 이미지 해시 일치 (완전 동일 파일)
+    if (r.file_hash) {
+      if (hashFirst.has(r.file_hash)) {
+        const origIdx = hashFirst.get(r.file_hash);
+        const origLabel = `${origIdx + 1}번(${receipts[origIdx].filename || receipts[origIdx].merchant || "영수증"})`;
+        rowStatus[origIdx].level = "exact";
+        rowStatus[idx].level = "exact";
+        rowStatus[idx].isDuplicateCopy = true;
+        rowStatus[idx].reasons.push(`동일 이미지 파일 (${origLabel}와 중복)`);
+        alerts.push({
+          level: "exact",
+          text: `${origLabel} ↔ ${label} — 동일한 영수증 이미지 파일 (${formatMoney(r.amount)}원)`,
+        });
+      } else {
+        hashFirst.set(r.file_hash, idx);
+      }
+    }
+
+    // 2) 승인번호 일치
+    if (r.approval_no) {
+      if (approvalFirst.has(r.approval_no)) {
+        const origIdx = approvalFirst.get(r.approval_no);
+        if (!rowStatus[idx].isDuplicateCopy) {
+          const origLabel = `${origIdx + 1}번(${receipts[origIdx].filename || receipts[origIdx].merchant || "영수증"})`;
+          rowStatus[origIdx].level = "exact";
+          rowStatus[idx].level = "exact";
+          rowStatus[idx].isDuplicateCopy = true;
+          rowStatus[idx].reasons.push(`승인번호 ${r.approval_no} 일치 (${origLabel}와 중복)`);
+          alerts.push({
+            level: "exact",
+            text: `${origLabel} ↔ ${label} — 승인번호 일치 (${r.approval_no} · ${formatMoney(r.amount)}원)`,
+          });
+        }
+      } else {
+        approvalFirst.set(r.approval_no, idx);
+      }
+    }
+  });
+
+  // 3) 중복 의심: 승인번호가 없는 항목 중 결제일 + 금액 + 가맹점이 동일한 경우
+  receipts.forEach((r, idx) => {
+    if (rowStatus[idx].level === "exact") return;
+    if (!r.payment_date || !r.amount || !r.merchant) return;
+    const key = `${r.payment_date}|${r.amount}|${r.merchant.trim()}`;
+    if (fallbackFirst.has(key)) {
+      const origIdx = fallbackFirst.get(key);
+      // 둘 다 서로 다른 승인번호를 갖고 있으면 정상 별도 결제(예: 같은 날 상품권 2장)로 판단
+      if (receipts[origIdx].approval_no && r.approval_no && receipts[origIdx].approval_no !== r.approval_no) {
+        return;
+      }
+      const origLabel = `${origIdx + 1}번(${receipts[origIdx].filename || receipts[origIdx].merchant || "영수증"})`;
+      const label = `${idx + 1}번(${r.filename || r.merchant || "영수증"})`;
+      if (!rowStatus[origIdx].level) rowStatus[origIdx].level = "suspect";
+      rowStatus[idx].level = "suspect";
+      rowStatus[idx].reasons.push(`결제일·금액·가맹점 동일 (${origLabel}와 중복 의심)`);
+      alerts.push({
+        level: "suspect",
+        text: `${origLabel} ↔ ${label} — 결제일(${r.payment_date})·금액(${formatMoney(r.amount)}원)·가맹점(${r.merchant}) 동일 (승인번호 미확인)`,
+      });
+    } else {
+      fallbackFirst.set(key, idx);
+    }
+  });
+
+  const exactCount = alerts.filter(a => a.level === "exact").length;
+  const suspectCount = alerts.filter(a => a.level === "suspect").length;
+  return { rowStatus, alerts, exactCount, suspectCount };
+}
+
+function removeExactDuplicates() {
+  const { rowStatus, exactCount } = analyzeDuplicates();
+  if (!exactCount) return;
+  if (!confirm(`확실한 중복 영수증 ${exactCount}건을 목록에서 제거할까요? (각 중복 그룹의 첫 번째 영수증은 유지됩니다)`)) return;
+  receipts = receipts.filter((_, idx) => !rowStatus[idx].isDuplicateCopy);
+  renderReceipts();
+  showToast(`확실한 중복 영수증 ${exactCount}건을 제거했습니다.`);
+}
+
+function renderReceipts() {
+  const tbody = document.getElementById("receiptTbody");
+  const dupBox = document.getElementById("dupAlertBox");
+  document.getElementById("receiptCount").textContent = receipts.length;
+  const total = receipts.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+  document.getElementById("receiptTotal").textContent = total.toLocaleString();
+
+  if (!receipts.length) {
+    if (dupBox) dupBox.style.display = "none";
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:26px; color:var(--muted);">2단계에서 영수증 이미지를 업로드하거나 [➕ 수동 행 추가]를 눌러 입력해 주세요.</td></tr>`;
+    return;
+  }
+
+  const dupInfo = analyzeDuplicates();
+  if (dupBox) {
+    if (dupInfo.alerts.length > 0) {
+      dupBox.style.display = "block";
+      dupBox.className = dupInfo.exactCount > 0 ? "dup-alert" : "dup-alert suspect-only";
+      dupBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong>⚠️ 영수증 중복 검수 결과: 확실한 중복 ${dupInfo.exactCount}건${dupInfo.suspectCount ? ` · 중복 의심 ${dupInfo.suspectCount}건` : ""}</strong>
+          ${dupInfo.exactCount > 0 ? `<button class="danger sm" onclick="removeExactDuplicates()">🗑️ 확실한 중복 일괄 삭제 (${dupInfo.exactCount}건)</button>` : ""}
+        </div>
+        <ul>
+          ${dupInfo.alerts.map(a => `<li><span class="pill ${a.level === "exact" ? "pill-err" : "pill-warn"}">${a.level === "exact" ? "확실한 중복" : "중복 의심"}</span> ${esc(a.text)}</li>`).join("")}
+        </ul>
+      `;
+    } else {
+      dupBox.style.display = "none";
+    }
+  }
+
+  const ownerNames = (config.owners || []).map(o => o.name);
+  tbody.innerHTML = receipts.map((r, i) => {
+    const ownerOpts = [`<option value="">-- 선택 --</option>`]
+      .concat(ownerNames.map(n => `<option value="${esc(n)}" ${r.owner_name === n ? "selected" : ""}>${esc(n)}</option>`));
+    if (r.owner_name && !ownerNames.includes(r.owner_name)) {
+      ownerOpts.push(`<option value="${esc(r.owner_name)}" selected>${esc(r.owner_name)}</option>`);
+    }
+    const accOpts = (config.accounts || []).map(a =>
+      `<option value="${esc(a)}" ${r.account_name === a ? "selected" : ""}>${esc(a)}</option>`
+    ).join("");
+
+    const thumbHtml = r.image_url
+      ? `<img class="thumb" src="${esc(r.image_url)}" onclick="openImgModal(${i})" title="클릭하여 확대" />`
+      : `<div class="thumb" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:#94a3b8;">수동</div>`;
+
+    const st = dupInfo.rowStatus[i];
+    const rowCls = st.level === "exact" ? "row-dup-exact" : (st.level === "suspect" ? "row-dup-suspect" : "");
+    const dupBadge = st.level === "exact"
+      ? `<span class="pill pill-err" title="${esc(st.reasons.join(", "))}">확실한 중복</span>`
+      : (st.level === "suspect" ? `<span class="pill pill-warn" title="${esc(st.reasons.join(", "))}">중복 의심</span>` : "");
+
+    return `<tr class="${rowCls}">
+      <td><input type="checkbox" ${r.checked ? "checked" : ""} onchange="receipts[${i}].checked=this.checked" /></td>
+      <td>${thumbHtml}</td>
+      <td><input type="date" value="${esc(r.payment_date)}" onchange="receipts[${i}].payment_date=this.value; renderReceipts();" /></td>
+      <td>
+        <div style="font-weight:600; font-size:12px;">${esc(r.merchant || r.filename)} ${dupBadge}</div>
+        <div class="muted">${r.approval_no ? "승인 " + esc(r.approval_no) : ""} ${r.card_last4 ? "· 카드 *" + esc(r.card_last4) : ""} ${r.error ? `<span style="color:var(--danger)">${esc(r.error)}</span>` : ""}</div>
+      </td>
+      <td><input type="text" inputmode="numeric" class="num" value="${formatMoney(r.amount)}" onchange="onMoneyInput(this, v => { receipts[${i}].amount = v; updateTotals(); })" onblur="this.value = formatMoney(receipts[${i}].amount)" /></td>
+      <td><select onchange="receipts[${i}].owner_name=this.value">${ownerOpts.join("")}</select></td>
+      <td><select onchange="receipts[${i}].account_name=this.value">${accOpts}</select></td>
+      <td>
+        <input type="text" value="${esc(r.description)}" list="descPresets" placeholder="예: 10월11일 주일간식" onchange="receipts[${i}].description=this.value" />
+      </td>
+      <td><button class="danger sm" onclick="receipts.splice(${i},1); renderReceipts();">삭제</button></td>
+    </tr>`;
+  }).join("");
+
+  // datalist 갱신
+  let dl = document.getElementById("descPresets");
+  if (!dl) {
+    dl = document.createElement("datalist");
+    dl.id = "descPresets";
+    document.body.appendChild(dl);
+  }
+  dl.innerHTML = (config.description_presets || []).map(p => `<option value="${esc(p)}">`).join("");
+  recordHistory();
+}
+
+function updateTotals() {
+  const total = receipts.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+  document.getElementById("receiptTotal").textContent = total.toLocaleString();
+}
+
+function toggleAllChecks(checked) {
+  receipts.forEach(r => r.checked = checked);
+  renderReceipts();
+  const dupInfo = analyzeDuplicates();
+  if (dupInfo.exactCount > 0 || dupInfo.suspectCount > 0) {
+    showToast(`⚠️ 중복 영수증이 감지되었습니다! (확실한 중복 ${dupInfo.exactCount}건, 의심 ${dupInfo.suspectCount}건)`);
+  }
+}
+
+function applyBulk() {
+  const o = document.getElementById("bulkOwner").value;
+  const a = document.getElementById("bulkAccount").value;
+  const d = document.getElementById("bulkDesc").value.trim();
+  let cnt = 0;
+  receipts.forEach(r => {
+    if (r.checked) {
+      if (o) r.owner_name = o;
+      if (a) r.account_name = a;
+      if (d) r.description = d;
+      cnt++;
+    }
+  });
+  if (!cnt) { showToast("체크박스로 먼저 항목을 선택해 주세요."); return; }
+  renderReceipts();
+  showToast(`${cnt}건에 일괄 적용했습니다.`);
+}
+
+function openImgModal(idx) {
+  const r = receipts[idx];
+  document.getElementById("imgModalTitle").textContent = `${r.filename} (${r.payment_date} · ${r.amount.toLocaleString()}원)`;
+  document.getElementById("imgModalSrc").src = r.image_url;
+  document.getElementById("imgModalOcr").textContent = (r.raw_lines || []).join(" | ");
+  document.getElementById("imgModal").classList.add("open");
+}
+
+// STEP 3: 자동 대장 분할 (예금주별 -> 날짜순 -> 최대 6건)
+function autoSplitLedgers() {
+  if (!receipts.length) { showToast("분할할 영수증이 없습니다."); return; }
+  const missingOwner = receipts.filter(r => !r.owner_name.trim());
+  if (missingOwner.length) {
+    alert(`예금주가 지정되지 않은 영수증이 ${missingOwner.length}건 있습니다. 예금주를 먼저 선택해 주세요.`);
+    return;
+  }
+
+  const startNo = Math.max(1, parseInt(document.getElementById("startLedgerNo").value, 10) || 1);
+  const applyDate = document.getElementById("applyDate").value || todayStr();
+  const txDate = document.getElementById("txDate").value || applyDate;
+
+  // 예금주 등장 순서 유지하며 그룹핑
+  const groups = new Map();
+  for (const r of receipts) {
+    const key = r.owner_name.trim();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ ...r });
+  }
+
+  ledgers = [];
+  let curNo = startNo;
+  for (const [ownerName, list] of groups.entries()) {
+    list.sort((a, b) => (a.payment_date || "").localeCompare(b.payment_date || ""));
+    for (let i = 0; i < list.length; i += 6) {
+      const chunk = list.slice(i, i + 6);
+      ledgers.push({
+        ledger_no: curNo++,
+        owner_name: ownerName,
+        bank_account: getOwnerBankAccount(ownerName),
+        apply_date: applyDate,
+        tx_date: txDate,
+        items: chunk.map(c => ({
+          receipt_id: c.id || "",
+          account_name: c.account_name,
+          description: c.description,
+          amount: Number(c.amount) || 0,
+          payment_date: c.payment_date || "",
+          image_url: c.image_url || "",
+        })),
+      });
+    }
+  }
+  renderLedgers();
+  showToast(`총 ${ledgers.length}개 지출결의서 대장으로 자동 분할했습니다.`);
+}
+
+function addEmptyLedger() {
+  const startNo = Math.max(1, parseInt(document.getElementById("startLedgerNo").value, 10) || 1);
+  const nextNo = ledgers.length ? Math.max(...ledgers.map(l => l.ledger_no)) + 1 : startNo;
+  const applyDate = document.getElementById("applyDate").value || todayStr();
+  const txDate = document.getElementById("txDate").value || applyDate;
+  const defaultOwner = (config.owners[0] && config.owners[0].name) || "";
+  ledgers.push({
+    ledger_no: nextNo,
+    owner_name: defaultOwner,
+    bank_account: getOwnerBankAccount(defaultOwner),
+    apply_date: applyDate,
+    tx_date: txDate,
+    items: [],
+  });
+  renderLedgers();
+}
+
+function moveItem(lgIdx, itemIdx, dir) {
+  const arr = ledgers[lgIdx].items;
+  const target = itemIdx + dir;
+  if (target < 0 || target >= arr.length) return;
+  [arr[itemIdx], arr[target]] = [arr[target], arr[itemIdx]];
+  renderLedgers();
+}
+
+function moveItemToLedger(fromLgIdx, itemIdx, toLgIdxStr) {
+  const toLgIdx = parseInt(toLgIdxStr, 10);
+  if (isNaN(toLgIdx) || toLgIdx === fromLgIdx) return;
+  if (ledgers[toLgIdx].items.length >= 6) {
+    alert(`대장 No ${ledgers[toLgIdx].ledger_no}은(는) 이미 6건으로 가득 찼습니다.`);
+    renderLedgers();
+    return;
+  }
+  const [moved] = ledgers[fromLgIdx].items.splice(itemIdx, 1);
+  ledgers[toLgIdx].items.push(moved);
+  renderLedgers();
+}
+
+function renderLedgers() {
+  const box = document.getElementById("ledgersContainer");
+  document.getElementById("ledgerCount").textContent = ledgers.length;
+  if (!ledgers.length) {
+    box.innerHTML = `<div class="muted" style="text-align:center; padding:20px;">3단계에서 [대장 자동 분할] 버튼을 눌러 지출결의서를 구성해 주세요.</div>`;
+    return;
+  }
+
+  const ownerNames = (config.owners || []).map(o => o.name);
+  box.innerHTML = ledgers.map((lg, li) => {
+    const sum = lg.items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+    const over = lg.items.length > 6;
+    const badgeClass = over ? "pill-err" : (lg.items.length === 0 ? "pill-warn" : "pill-ok");
+
+    const ownerOpts = ownerNames.map(n => `<option value="${esc(n)}" ${lg.owner_name === n ? "selected" : ""}>${esc(n)}</option>`);
+    if (lg.owner_name && !ownerNames.includes(lg.owner_name)) {
+      ownerOpts.push(`<option value="${esc(lg.owner_name)}" selected>${esc(lg.owner_name)}</option>`);
+    }
+
+    const ledgerMoveOpts = ledgers.map((other, oi) =>
+      `<option value="${oi}" ${oi === li ? "selected" : ""}>대장 ${other.ledger_no} (${esc(other.owner_name)})</option>`
+    ).join("");
+
+    const rowsHtml = lg.items.length ? lg.items.map((it, ii) => `
+      <tr>
+        <td style="width:45px; text-align:center; font-weight:700;">${ii + 1}</td>
+        <td style="width:125px;">${esc(it.account_name)}</td>
+        <td>${esc(it.description)}</td>
+        <td class="num" style="width:105px; font-weight:600;">${Number(it.amount).toLocaleString()}원</td>
+        <td style="width:170px;">
+          <select onchange="moveItemToLedger(${li}, ${ii}, this.value)" style="padding:4px 6px; font-size:12px;">${ledgerMoveOpts}</select>
+        </td>
+        <td style="width:95px; white-space:nowrap;">
+          <button class="sm" onclick="moveItem(${li}, ${ii}, -1)" ${ii === 0 ? "disabled" : ""}>▲</button>
+          <button class="sm" onclick="moveItem(${li}, ${ii}, 1)" ${ii === lg.items.length - 1 ? "disabled" : ""}>▼</button>
+        </td>
+      </tr>
+    `).join("") : `<tr><td colspan="6" style="text-align:center; color:var(--muted);">항목이 없습니다.</td></tr>`;
+
+    return `<div class="ledger-card">
+      <div class="ledger-head">
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <strong style="font-size:15px;">대장 No</strong>
+          <input type="number" value="${lg.ledger_no}" min="1" style="width:64px; padding:5px 8px;" onchange="ledgers[${li}].ledger_no=parseInt(this.value,10)||1; renderLedgers();" />
+          <span class="pill ${badgeClass}">${lg.items.length} / 6건</span>
+          <strong style="color:var(--primary);">합계 ${sum.toLocaleString()}원</strong>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <select style="width:115px; padding:5px 8px;" onchange="ledgers[${li}].owner_name=this.value; ledgers[${li}].bank_account=getOwnerBankAccount(this.value); renderLedgers();">${ownerOpts.join("")}</select>
+          <input type="text" value="${esc(lg.bank_account)}" placeholder="계좌번호" style="width:175px; padding:5px 8px;" onchange="ledgers[${li}].bank_account=this.value" />
+          <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); font-weight:600; white-space:nowrap;">신청일
+            <input type="date" value="${esc(lg.apply_date)}" title="지출결의서 신청일" style="width:148px; padding:5px 8px;" onchange="ledgers[${li}].apply_date=this.value" />
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); font-weight:600; white-space:nowrap;">거래일
+            <input type="date" value="${esc(lg.tx_date)}" title="실제 출금 거래일" style="width:148px; padding:5px 8px;" onchange="ledgers[${li}].tx_date=this.value" />
+          </label>
+          <button class="danger sm" onclick="ledgers.splice(${li},1); renderLedgers();">대장 삭제</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>계정NO</th><th>계정항목</th><th>내역</th><th>금액</th><th>대장 이동</th><th>순서</th></tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
+  }).join("");
+  recordHistory();
+}
+
+// STEP 4: 예산집행목록 모드 & 입금 행
+function setBudgetMode(mode, { fromRestore = false } = {}) {
+  budgetMode = mode;
+  document.getElementById("tabReset").classList.toggle("active", mode === "reset");
+  document.getElementById("tabAppend").classList.toggle("active", mode === "append");
+  document.getElementById("budgetUploadBox").style.display = mode === "reset" ? "block" : "none";
+  document.getElementById("budgetAppendBox").style.display = mode === "append" ? "block" : "none";
+  document.getElementById("depositSection").style.display = mode === "reset" ? "block" : "none";
+  if (mode === "reset") {
+    if (uploadedBudgetFilename) {
+      document.getElementById("budgetOutputName").value = uploadedBudgetFilename;
+    }
+    if (!fromRestore) {
+      document.getElementById("startLedgerNo").value = 1;
+    }
+  } else if (mode === "append") {
+    onSelectAppendBase({ silent: fromRestore });
+  }
+  recordHistory();
+}
+
+function addDepositRow() {
+  deposits.push({
+    date: document.getElementById("applyDate").value || todayStr(),
+    sender: "세곡사랑의교회",
+    amount: 0,
+    account_name: config.accounts[0] || "유치간식",
+    note: "",
+  });
+  renderDeposits();
+}
+
+function renderDeposits() {
+  const tbody = document.getElementById("depositTbody");
+  if (!deposits.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">입금 행이 없습니다. (필요 시 [입금 행 추가] 클릭)</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = deposits.map((d, i) => {
+    const accOpts = (config.accounts || []).map(a =>
+      `<option value="${esc(a)}" ${d.account_name === a ? "selected" : ""}>${esc(a)}</option>`
+    ).join("");
+    return `<tr>
+      <td><input type="date" value="${esc(d.date)}" onchange="deposits[${i}].date=this.value" /></td>
+      <td><input type="text" value="${esc(d.sender)}" onchange="deposits[${i}].sender=this.value" /></td>
+      <td><input type="text" inputmode="numeric" class="num" value="${formatMoney(d.amount)}" onchange="onMoneyInput(this, v => { deposits[${i}].amount = v; })" onblur="this.value = formatMoney(deposits[${i}].amount)" /></td>
+      <td><select onchange="deposits[${i}].account_name=this.value">${accOpts}</select></td>
+      <td><input type="text" value="${esc(d.note)}" placeholder="선택" onchange="deposits[${i}].note=this.value" /></td>
+      <td><button class="danger sm" onclick="deposits.splice(${i},1); renderDeposits();">삭제</button></td>
+    </tr>`;
+  }).join("");
+  recordHistory();
+}
+
+// 문서 일괄 생성
+async function generateAll() {
+  const activeLedgers = ledgers.filter(l => l.items && l.items.length > 0);
+  if (!activeLedgers.length) {
+    alert("생성할 대장이 없습니다. 3단계에서 [대장 자동 분할]을 먼저 실행해 주세요.");
+    return;
+  }
+  const invalid = activeLedgers.find(l => l.items.length > 6 || !l.owner_name.trim());
+  if (invalid) {
+    alert(`대장 No ${invalid.ledger_no}의 예금주 또는 영수증 개수(최대 6건)를 확인해 주세요.`);
+    return;
+  }
+
+  let selectedBudgetPath = "";
+  if (budgetMode === "reset") {
+    if (!uploadedBudgetPath) {
+      alert("① 격월 새로 작성 모드에서는 확정된 월별예산신청서(.xlsx) 파일을 먼저 첨부해 주세요.");
+      return;
+    }
+    selectedBudgetPath = uploadedBudgetPath;
+  } else {
+    selectedBudgetPath = document.getElementById("budgetBasePath").value;
+    if (!selectedBudgetPath) {
+      alert("② 이어서 추가할 기존 예산집행내역(.xlsx) 파일을 선택해 주세요.");
+      return;
+    }
+  }
+
+  const expFormat = getSelectedExpenditureFormat();
+  const btn = document.getElementById("btnGenerate");
+  btn.disabled = true;
+  document.getElementById("genStatus").textContent =
+    expFormat === "xlsx"
+      ? "⏳ 엑셀 문서 생성 중..."
+      : "⏳ 지출결의서 및 영수증 합본 PDF 생성 중... (잠시 기다려 주세요)";
+
+  // 기존 임시저장된 대장 항목에 image_url이 비어 있는 경우 3단계 영수증에서 자동 보완
+  const usedReceiptIdx = new Set();
+  function resolveItemImageUrl(it, ownerName) {
+    if (it.image_url) return it.image_url;
+    if (it.receipt_id) {
+      const byId = receipts.find(r => r.id === it.receipt_id && r.image_url);
+      if (byId) return byId.image_url;
+    }
+    const idx = receipts.findIndex((r, i) =>
+      !usedReceiptIdx.has(i) &&
+      r.image_url &&
+      (!ownerName || r.owner_name === ownerName) &&
+      Number(r.amount) === Number(it.amount) &&
+      (!it.payment_date || r.payment_date === it.payment_date)
+    );
+    if (idx >= 0) {
+      usedReceiptIdx.add(idx);
+      return receipts[idx].image_url;
+    }
+    return "";
+  }
+
+  const payload = {
+    applicant: document.getElementById("applicant").value.trim() || "김 학 일",
+    department: document.getElementById("department").value.trim() || "유 치 부",
+    file_yyyymm: document.getElementById("fileYYYYMM").value.trim(),
+    expenditure_format: expFormat,
+    budget_mode: budgetMode,
+    budget_base_path: selectedBudgetPath,
+    budget_output_name: document.getElementById("budgetOutputName").value.trim(),
+    execution_month_label: document.getElementById("execMonthLabel").value.trim(),
+    deposits: budgetMode === "reset" ? deposits : [],
+    ledgers: activeLedgers.map(l => ({
+      ledger_no: l.ledger_no,
+      owner_name: l.owner_name,
+      bank_account: l.bank_account,
+      apply_date: l.apply_date,
+      tx_date: l.tx_date,
+      items: l.items.map(it => ({
+        account_name: it.account_name,
+        description: it.description,
+        amount: Number(it.amount) || 0,
+        payment_date: it.payment_date || "",
+        image_url: resolveItemImageUrl(it, l.owner_name),
+      })),
+    })),
+  };
+
+  try {
+    const res = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "생성 실패");
+
+    const box = document.getElementById("resultBox");
+    box.style.display = "block";
+    box.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <h3>✅ 총 ${data.files.length}개 문서가 생성되었습니다!</h3>
+        <a href="${esc(data.zip_download_url)}" style="text-decoration:none;">
+          <button class="primary">📦 전체 ZIP 한 번에 다운로드</button>
+        </a>
+      </div>
+      <div class="muted" style="margin-bottom:10px;">저장 폴더: <code>${esc(data.output_dir)}</code></div>
+      ${(data.backed_up_files && data.backed_up_files.length)
+        ? `<div class="muted" style="margin-bottom:10px;">🗂️ 기존 파일 ${data.backed_up_files.length}건 자동 백업됨 (<code>${esc(data.backup_dir)}</code>): ${data.backed_up_files.map(n => esc(n)).join(", ")}</div>`
+        : ""}
+      ${data.files.map(f => `
+        <div class="file-row">
+          <div>
+            <span class="pill pill-ok">${esc(f.type)}</span>
+            <strong style="margin-left:6px;">${esc(f.filename)}</strong>
+            <span class="muted" style="margin-left:8px;">
+              ${f.ledger_no ? `대장 ${f.ledger_no} · ${esc(f.owner_name)} · ` : ""}${f.count}건${f.page_count ? ` · ${f.page_count}쪽` : ""} · ${Number(f.total_amount).toLocaleString()}원
+              ${f.korean_amount ? ` (일금 ${esc(f.korean_amount)}원 정)` : ""}
+            </span>
+          </div>
+          <a href="${esc(f.download_url)}" style="text-decoration:none;"><button class="sm">⬇️ 다운로드</button></a>
+        </div>
+      `).join("")}
+    `;
+    document.getElementById("genStatus").textContent = "✅ 생성 완료!";
+    showToast("문서 생성 완료!");
+    // 이어쓰기 드롭다운 갱신
+    const tplRes = await fetch("/api/templates");
+    const tpl = await tplRes.json();
+    const baseSel = document.getElementById("budgetBasePath");
+    const prevVal = baseSel.value;
+    populateAppendBaseSelect(tpl.budget_base_files || []);
+    if (prevVal) baseSel.value = prevVal;
+  } catch (err) {
+    alert(`오류: ${err.message}`);
+    document.getElementById("genStatus").textContent = `❌ ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// 예금주 관리 모달
+let editingOwners = [];
+function openOwnerModal() {
+  editingOwners = (config.owners || []).map(o => ({
+    name: o.name || "",
+    bank_account: o.bank_account || "",
+  }));
+  renderOwnerModal();
+  document.getElementById("ownerModal").classList.add("open");
+}
+function closeOwnerModal() {
+  document.getElementById("ownerModal").classList.remove("open");
+}
+function addOwnerRow() {
+  editingOwners.push({ name: "", bank_account: "" });
+  renderOwnerModal();
+}
+function renderOwnerModal() {
+  const tbody = document.getElementById("ownerTbody");
+  tbody.innerHTML = editingOwners.map((o, i) => `
+    <tr>
+      <td><input type="text" value="${esc(o.name)}" placeholder="이름" onchange="editingOwners[${i}].name=this.value" /></td>
+      <td><input type="text" value="${esc(o.bank_account)}" placeholder="예: 국민 123-45-678901" onchange="editingOwners[${i}].bank_account=this.value" /></td>
+      <td><button class="danger sm" onclick="editingOwners.splice(${i},1); renderOwnerModal();">삭제</button></td>
+    </tr>
+  `).join("");
+}
+async function saveOwners() {
+  const cleaned = editingOwners
+    .filter(o => o.name.trim())
+    .map(o => ({
+      name: o.name.trim(),
+      bank_account: o.bank_account.trim(),
+      card_last4: [],
+    }));
+  const payload = {
+    applicant: document.getElementById("applicant").value.trim() || config.applicant,
+    department: document.getElementById("department").value.trim() || config.department,
+    accounts: config.accounts,
+    description_presets: config.description_presets,
+    owners: cleaned,
+  };
+  const res = await fetch("/api/config", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) {
+    config = (await res.json()).config;
+    refreshSelectOptions();
+    renderReceipts();
+    renderLedgers();
+    closeOwnerModal();
+    showToast("예금주·계좌 정보를 저장했습니다.");
+  } else {
+    alert("저장에 실패했습니다.");
+  }
+}
+
+async function loadAppVersionBadge() {
+  try {
+    const res = await fetch("/api/update/info");
+    if (!res.ok) return;
+    const data = await res.json();
+    const btn = document.getElementById("btnUpdate");
+    if (btn && data.version) {
+      btn.textContent = `🔄 업데이트 (v${data.version})`;
+    }
+  } catch (_) {}
+}
+
+async function checkAndApplyUpdate() {
+  const btn = document.getElementById("btnUpdate");
+  const origText = btn ? btn.textContent : "🔄 업데이트";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ 확인 중...";
+  }
+  try {
+    const res = await fetch("/api/update/check");
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || "업데이트 확인에 실패했습니다.");
+    }
+
+    if (!data.has_update) {
+      const force = confirm(
+        `현재 최신 버전(v${data.current_version})을 사용 중입니다.\n\n그래도 GitHub 최신 파일로 다시 동기화하시겠습니까?`
+      );
+      if (!force) return;
+    } else {
+      const noteLine = data.notes ? `\n변경 사항: ${data.notes}\n` : "\n";
+      const ok = confirm(
+        `새 버전이 있습니다!\n\n현재 버전: v${data.current_version}\n최신 버전: v${data.latest_version}${noteLine}\n지금 업데이트하시겠습니까?\n(기존 영수증, 예금주 설정, 생성된 결과 파일은 그대로 보존됩니다.)`
+      );
+      if (!ok) return;
+    }
+
+    if (btn) btn.textContent = "⬇ 업데이트 중...";
+    const applyRes = await fetch("/api/update/apply", { method: "POST" });
+    const applyData = await applyRes.json();
+    if (!applyRes.ok) {
+      throw new Error(applyData.detail || "업데이트 적용에 실패했습니다.");
+    }
+
+    alert(
+      `업데이트가 완료되었습니다! (v${applyData.previous_version} → v${applyData.new_version}, ${applyData.updated_count}개 파일 반영)\n\n변경 사항을 적용하려면 검은색 서버 창을 닫고 바탕화면 바로가기로 프로그램을 다시 실행해 주세요.`
+    );
+    await loadAppVersionBadge();
+  } catch (err) {
+    alert(`업데이트 오류: ${err.message}`);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      if (btn.textContent.startsWith("⏳") || btn.textContent.startsWith("⬇")) {
+        btn.textContent = origText;
+      }
+    }
+  }
+}
+
+init();
+loadAppVersionBadge();
+</script>
+</body>
+</html>
