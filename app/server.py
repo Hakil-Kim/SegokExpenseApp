@@ -3,7 +3,10 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import logging
+from logging.handlers import RotatingFileHandler
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -15,8 +18,8 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -37,11 +40,49 @@ UPLOAD_DIR = APP_DIR / "uploads"
 STATIC_DIR = APP_DIR / "static"
 OUTPUT_DIR = PROJECT_ROOT / "output"
 RECEIPT_FOLDER = PROJECT_ROOT / "영수증"
+LOGS_DIR = PROJECT_ROOT / "logs"
+LOG_FILE = LOGS_DIR / "app.log"
 CONFIG_PATH = DATA_DIR / "config.json"
 DRAFT_PATH = DATA_DIR / "draft.json"
 
-for d in (DATA_DIR, UPLOAD_DIR, STATIC_DIR, OUTPUT_DIR):
+for d in (DATA_DIR, UPLOAD_DIR, STATIC_DIR, OUTPUT_DIR, LOGS_DIR):
     d.mkdir(parents=True, exist_ok=True)
+
+
+def _setup_logging() -> logging.Logger:
+    logger = logging.getLogger("segok")
+    if logger.handlers:
+        return logger
+    logger.setLevel(logging.INFO)
+    fmt = logging.Formatter(
+        "%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
+    file_handler = RotatingFileHandler(
+        LOG_FILE,
+        maxBytes=2 * 1024 * 1024,
+        backupCount=3,
+        encoding="utf-8",
+    )
+    file_handler.setFormatter(fmt)
+    logger.addHandler(file_handler)
+
+    for uv_name in ("uvicorn.error",):
+        uv_logger = logging.getLogger(uv_name)
+        uv_logger.addHandler(file_handler)
+
+    ver = read_local_version_info(PROJECT_ROOT).get("version", "unknown")
+    logger.info(
+        "=== 앱 시작 v%s | OS=%s %s | Python=%s ===",
+        ver,
+        platform.system(),
+        platform.release(),
+        platform.python_version(),
+    )
+    return logger
+
+
+logger = _setup_logging()
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "applicant": "김 학 일",
@@ -73,6 +114,23 @@ IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".heic", ".bmp", ".tif", ".tiff"
 
 app = FastAPI(title="세곡사랑의교회 유치부 경비지출 자동화")
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
+
+
+@app.middleware("http")
+async def log_requests_and_errors(request: Request, call_next):
+    try:
+        response = await call_next(request)
+        if request.url.path.startswith("/api/"):
+            if response.status_code >= 500:
+                logger.error("%s %s -> %d", request.method, request.url.path, response.status_code)
+            elif response.status_code >= 400:
+                logger.warning("%s %s -> %d", request.method, request.url.path, response.status_code)
+            else:
+                logger.info("%s %s -> %d", request.method, request.url.path, response.status_code)
+        return response
+    except Exception as exc:
+        logger.exception("Unhandled error on %s %s: %s", request.method, request.url.path, exc)
+        return JSONResponse(status_code=500, content={"detail": f"서버 내부 오류: {exc}"})
 
 
 def load_config() -> dict[str, Any]:
@@ -317,9 +375,26 @@ def api_check_update() -> dict[str, Any]:
 def api_apply_update() -> dict[str, Any]:
     """GitHub 저장소의 최신 코드로 안전하게 업데이트한다 (사용자 데이터 보존)."""
     try:
-        return apply_update(PROJECT_ROOT)
+        res = apply_update(PROJECT_ROOT)
+        logger.info("업데이트 완료: v%s -> v%s (%d files)", res["previous_version"], res["new_version"], res["updated_count"])
+        return res
     except Exception as e:
+        logger.exception("업데이트 적용 실패: %s", e)
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/logs/download")
+def api_download_logs() -> FileResponse:
+    """오류 진단용 로그 파일(logs/app.log)을 다운로드한다."""
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    if not LOG_FILE.exists():
+        LOG_FILE.write_text("로그 기록이 아직 없습니다.\n", encoding="utf-8")
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    return FileResponse(
+        path=str(LOG_FILE),
+        media_type="text/plain; charset=utf-8",
+        filename=f"SegokExpenseApp_log_{stamp}.log",
+    )
 
 
 @app.post("/api/upload-budget")

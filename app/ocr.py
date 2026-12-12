@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 import subprocess
@@ -8,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageEnhance, ImageOps
+
+logger = logging.getLogger("segok.ocr")
 
 try:
     import pillow_heif
@@ -289,6 +292,7 @@ def parse_receipt(image_path: str, card_owner_map: dict[str, str] | None = None)
     approval_no = extract_approval_number(lines)
 
     if not payment_date:
+        logger.warning("OCR 날짜 미인식: %s | lines_count=%d", Path(image_path).name, len(lines))
         print(f"[OCR 날짜 미인식] {Path(image_path).name} | lines={lines}", flush=True)
 
     matched_owner = ""

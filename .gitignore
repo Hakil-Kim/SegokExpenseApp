@@ -5,11 +5,12 @@ app/uploads/
 output/
 *.xlsx
 
-# Python / 가상환경 / 빌드 산출물 / OS 캐시
+# Python / 가상환경 / 빌드 산출물 / 로그 / OS 캐시
 .venv/
 __pycache__/
 *.py[cod]
 dist/
+logs/
 *.log
 .DS_Store
 Thumbs.db

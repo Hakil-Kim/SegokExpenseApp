@@ -225,6 +225,7 @@
       <button class="danger" onclick="resetDraft()">🧹 작업 초기화</button>
       <button onclick="openOwnerModal()">👤 예금주·계좌 관리</button>
       <button id="btnUpdate" onclick="checkAndApplyUpdate()" title="GitHub에서 최신 프로그램 확인 및 업데이트">🔄 업데이트</button>
+      <button onclick="downloadAppLog()" title="오류 진단용 로그 파일(app.log) 다운로드">📋 로그 다운로드</button>
     </div>
   </header>
 
@@ -1741,6 +1742,11 @@ async function checkAndApplyUpdate() {
       }
     }
   }
+}
+
+function downloadAppLog() {
+  window.location.href = "/api/logs/download";
+  showToast("오류 진단용 로그 파일을 다운로드합니다.");
 }
 
 init();

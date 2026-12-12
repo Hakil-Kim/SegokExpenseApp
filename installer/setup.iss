@@ -39,6 +39,7 @@ Name: "{app}\app\data"
 Name: "{app}\app\uploads"
 Name: "{app}\영수증"
 Name: "{app}\output"
+Name: "{app}\logs"
 Name: "{app}\installer"
 
 [Files]

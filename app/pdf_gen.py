@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import logging
 import os
 import secrets
 import shutil
@@ -9,6 +10,8 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Any
+
+logger = logging.getLogger("segok.pdf")
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from pypdf import PdfReader, PdfWriter
@@ -197,25 +200,33 @@ def convert_xlsx_to_pdf(xlsx_path: Path, pdf_path: Path) -> None:
         try:
             cli = find_ieumoffice_cli()
             _run_ieumoffice_convert(cli, xlsx_path, pdf_path)
+            logger.info("PDF 변환 성공 (IeumOffice): %s", xlsx_path.name)
             return
         except Exception as e:
+            logger.warning("IeumOffice PDF 변환 실패 (%s): %s", xlsx_path.name, e)
             errors.append(f"IeumOffice: {e}")
 
         # 2순위: LibreOffice
         try:
             _convert_xlsx_to_pdf_libreoffice(xlsx_path, pdf_path)
+            logger.info("PDF 변환 성공 (LibreOffice): %s", xlsx_path.name)
             return
         except Exception as e:
+            logger.warning("LibreOffice PDF 변환 실패 (%s): %s", xlsx_path.name, e)
             errors.append(f"LibreOffice: {e}")
 
         # 3순위: Microsoft Excel COM
         try:
             _convert_xlsx_to_pdf_windows_excel(xlsx_path, pdf_path)
+            logger.info("PDF 변환 성공 (Excel COM): %s", xlsx_path.name)
             return
         except Exception as e:
+            logger.error("Excel COM PDF 변환 실패 (%s): %s", xlsx_path.name, e)
             errors.append(f"Excel: {e}")
 
-        raise RuntimeError("엑셀→PDF 변환에 실패했습니다. (" + " / ".join(errors) + ")")
+        err_summary = "엑셀→PDF 변환에 실패했습니다. (" + " / ".join(errors) + ")"
+        logger.error(err_summary)
+        raise RuntimeError(err_summary)
 
     cli = find_ieumoffice_cli()
     _run_ieumoffice_convert(cli, xlsx_path, pdf_path)

@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "repo": "Hakil-Kim/SegokExpenseApp",
   "branch": "main",
-  "notes": "지출결의서 PDF 변환 시 금액란 네모(□) 깨짐 수정 (표준 숫자 서식 적용)"
+  "notes": "자동 오류 로그 파일 저장(logs/app.log) 및 웹 화면 로그 다운로드 버튼 추가"
 }
