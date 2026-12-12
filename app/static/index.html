@@ -1682,16 +1682,53 @@ async function saveOwners() {
   }
 }
 
+let currentServerBootId = "";
+
 async function loadAppVersionBadge() {
   try {
-    const res = await fetch("/api/update/info");
+    const res = await fetch("/api/update/info", { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
+    if (data.boot_id) {
+      currentServerBootId = data.boot_id;
+    }
     const btn = document.getElementById("btnUpdate");
     if (btn && data.version) {
       btn.textContent = `🔄 업데이트 (v${data.version})`;
     }
   } catch (_) {}
+}
+
+async function waitForServerRestartAndReload(prevBootId, newVersion) {
+  const btn = document.getElementById("btnUpdate");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "🔄 서버 재시작 중...";
+  }
+  showToast(`v${newVersion} 적용 완료! 서버 재시작 후 화면이 자동으로 새로고침됩니다...`);
+
+  await new Promise(r => setTimeout(r, 1200));
+
+  const maxAttempts = 35;
+  for (let i = 0; i < maxAttempts; i++) {
+    try {
+      const res = await fetch(`/api/update/info?t=${Date.now()}`, { cache: "no-store" });
+      if (res.ok) {
+        const info = await res.json();
+        if (info.ok && (!prevBootId || (info.boot_id && info.boot_id !== prevBootId))) {
+          showToast(`v${info.version || newVersion} 서버 재시작 완료! 화면을 새로고침합니다.`);
+          setTimeout(() => window.location.reload(), 300);
+          return;
+        }
+      }
+    } catch (_) {
+      // 재시작 도중 연결 끊김은 정상
+    }
+    await new Promise(r => setTimeout(r, 800));
+  }
+
+  alert("업데이트는 완료되었으나 자동 재시작 감지에 시간이 초과되었습니다.\n페이지를 새로고침(F5)하거나 바탕화면 바로가기로 다시 실행해 주세요.");
+  if (btn) btn.disabled = false;
 }
 
 async function checkAndApplyUpdate() {
@@ -1701,8 +1738,14 @@ async function checkAndApplyUpdate() {
     btn.disabled = true;
     btn.textContent = "⏳ 확인 중...";
   }
+  let isRestarting = false;
   try {
-    const res = await fetch("/api/update/check");
+    if (!currentServerBootId) {
+      await loadAppVersionBadge();
+    }
+    const prevBootId = currentServerBootId;
+
+    const res = await fetch("/api/update/check", { cache: "no-store" });
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.detail || "업데이트 확인에 실패했습니다.");
@@ -1716,7 +1759,7 @@ async function checkAndApplyUpdate() {
     } else {
       const noteLine = data.notes ? `\n변경 사항: ${data.notes}\n` : "\n";
       const ok = confirm(
-        `새 버전이 있습니다!\n\n현재 버전: v${data.current_version}\n최신 버전: v${data.latest_version}${noteLine}\n지금 업데이트하시겠습니까?\n(기존 영수증, 예금주 설정, 생성된 결과 파일은 그대로 보존됩니다.)`
+        `새 버전이 있습니다!\n\n현재 버전: v${data.current_version}\n최신 버전: v${data.latest_version}${noteLine}\n지금 업데이트하시겠습니까?\n(업데이트 후 서버가 자동으로 재시작되고 화면이 새로고침됩니다. 기존 데이터는 보존됩니다.)`
       );
       if (!ok) return;
     }
@@ -1728,14 +1771,20 @@ async function checkAndApplyUpdate() {
       throw new Error(applyData.detail || "업데이트 적용에 실패했습니다.");
     }
 
+    if (applyData.restarting) {
+      isRestarting = true;
+      await waitForServerRestartAndReload(prevBootId, applyData.new_version);
+      return;
+    }
+
     alert(
-      `업데이트가 완료되었습니다! (v${applyData.previous_version} → v${applyData.new_version}, ${applyData.updated_count}개 파일 반영)\n\n변경 사항을 적용하려면 검은색 서버 창을 닫고 바탕화면 바로가기로 프로그램을 다시 실행해 주세요.`
+      `업데이트가 완료되었습니다! (v${applyData.previous_version} → v${applyData.new_version}, ${applyData.updated_count}개 파일 반영)\n\n화면을 새로고침합니다.`
     );
-    await loadAppVersionBadge();
+    window.location.reload();
   } catch (err) {
     alert(`업데이트 오류: ${err.message}`);
   } finally {
-    if (btn) {
+    if (btn && !isRestarting) {
       btn.disabled = false;
       if (btn.textContent.startsWith("⏳") || btn.textContent.startsWith("⬇")) {
         btn.textContent = origText;

@@ -1,6 +1,6 @@
 {
-  "version": "1.0.4",
+  "version": "1.0.5",
   "repo": "Hakil-Kim/SegokExpenseApp",
   "branch": "main",
-  "notes": "업데이트 확인 시 GitHub API 실시간 조회 적용 (CDN 캐시 지연 제거)"
+  "notes": "업데이트 완료 시 서버 자동 재시작 및 웹 화면 자동 새로고침 기능 추가"
 }

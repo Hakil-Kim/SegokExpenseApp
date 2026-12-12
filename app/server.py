@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unicodedata
 import uuid
 import zipfile
@@ -42,6 +43,8 @@ OUTPUT_DIR = PROJECT_ROOT / "output"
 RECEIPT_FOLDER = PROJECT_ROOT / "영수증"
 LOGS_DIR = PROJECT_ROOT / "logs"
 LOG_FILE = LOGS_DIR / "app.log"
+RESTART_FLAG_PATH = PROJECT_ROOT / ".restart_requested"
+SERVER_BOOT_ID = uuid.uuid4().hex[:12]
 CONFIG_PATH = DATA_DIR / "config.json"
 DRAFT_PATH = DATA_DIR / "draft.json"
 
@@ -356,10 +359,43 @@ def open_receipt_folder() -> dict[str, Any]:
         raise HTTPException(status_code=500, detail=f"폴더를 열 수 없습니다: {e}")
 
 
+def _trigger_server_restart() -> None:
+    """업데이트 적용 후 서버 프로세스를 안전하게 자동 재시작한다."""
+    logger.info("업데이트 적용을 위해 서버를 자동 재시작합니다...")
+    for h in logger.handlers:
+        try:
+            h.flush()
+        except Exception:
+            pass
+
+    if os.environ.get("SEGOK_LAUNCHER_MANAGED") == "1":
+        try:
+            RESTART_FLAG_PATH.write_text("1", encoding="utf-8")
+        except Exception:
+            pass
+        os._exit(42)
+
+    # 구버전 런처(v1.0.0~v1.0.4)에서 첫 업데이트 시 호환 폴백
+    if sys.platform == "win32":
+        run_bat = PROJECT_ROOT / "run_app.bat"
+        if not run_bat.exists():
+            run_bat = PROJECT_ROOT / "start_windows.bat"
+        if run_bat.exists():
+            try:
+                subprocess.Popen(
+                    ["cmd.exe", "/c", f'timeout /t 2 /nobreak >nul && start "" "{run_bat}"'],
+                    cwd=str(PROJECT_ROOT),
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+            except Exception:
+                pass
+    os._exit(0)
+
+
 @app.get("/api/update/info")
 def get_local_version() -> dict[str, Any]:
-    """현재 설치된 로컬 프로그램 버전 정보를 반환한다."""
-    return {"ok": True, **read_local_version_info(PROJECT_ROOT)}
+    """현재 설치된 로컬 프로그램 버전 및 부트 ID 정보를 반환한다."""
+    return {"ok": True, "boot_id": SERVER_BOOT_ID, **read_local_version_info(PROJECT_ROOT)}
 
 
 @app.get("/api/update/check")
@@ -373,11 +409,12 @@ def api_check_update() -> dict[str, Any]:
 
 @app.post("/api/update/apply")
 def api_apply_update() -> dict[str, Any]:
-    """GitHub 저장소의 최신 코드로 안전하게 업데이트한다 (사용자 데이터 보존)."""
+    """GitHub 저장소의 최신 코드로 안전하게 업데이트한 뒤 서버를 자동 재시작한다."""
     try:
         res = apply_update(PROJECT_ROOT)
         logger.info("업데이트 완료: v%s -> v%s (%d files)", res["previous_version"], res["new_version"], res["updated_count"])
-        return res
+        threading.Timer(0.5, _trigger_server_restart).start()
+        return {**res, "restarting": True}
     except Exception as e:
         logger.exception("업데이트 적용 실패: %s", e)
         raise HTTPException(status_code=500, detail=str(e))

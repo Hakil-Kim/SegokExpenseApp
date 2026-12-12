@@ -6,6 +6,7 @@ $AppRoot = Split-Path -Parent $PSScriptRoot
 $Port = 8765
 $Url = "http://127.0.0.1:$Port"
 $LogFile = Join-Path $AppRoot "app_run.log"
+$RestartFlag = Join-Path $AppRoot ".restart_requested"
 
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host " 세곡사랑의교회 유치부 경비지출 자동화 웹 앱" -ForegroundColor Cyan
@@ -50,24 +51,49 @@ try {
         exit 0
     }
 
-    # 2초 후 기본 브라우저 자동 열기 (백그라운드)
-    Start-Process -FilePath "powershell.exe" -ArgumentList "-NoProfile -WindowStyle Hidden -Command `"Start-Sleep -Seconds 2; Start-Process '$Url'`"" -WindowStyle Hidden
-
     Set-Location -LiteralPath $AppRoot
-    Write-Host "[시작] 웹 서버를 시작합니다..." -ForegroundColor Green
-    Write-Host ""
+    $env:SEGOK_LAUNCHER_MANAGED = "1"
+    $isFirstRun = $true
 
-    # uvicorn은 정상 INFO 로그를 stderr로 출력하므로 ErrorActionPreference를 Continue로 전환
-    $ErrorActionPreference = "Continue"
-    & $venvPy -m uvicorn app.server:app --host 127.0.0.1 --port $Port
-    $exitCode = $LASTEXITCODE
+    while ($true) {
+        if (Test-Path -LiteralPath $RestartFlag) {
+            Remove-Item -LiteralPath $RestartFlag -Force -ErrorAction SilentlyContinue
+        }
 
-    Write-Host ""
-    if ($exitCode -ne 0) {
-        Write-Host "[오류] 서버가 비정상 종료되었습니다. (종료 코드: $exitCode)" -ForegroundColor Red
-        Write-Host "상세 로그가 저장되었습니다: $LogFile" -ForegroundColor Yellow
-    } else {
-        Write-Host "[안내] 서버가 종료되었습니다." -ForegroundColor Yellow
+        if ($isFirstRun) {
+            # 최초 실행 시에만 2초 후 기본 브라우저 자동 열기 (업데이트 재시작 시에는 기존 탭이 자동 새로고침됨)
+            Start-Process -FilePath "powershell.exe" -ArgumentList "-NoProfile -WindowStyle Hidden -Command `"Start-Sleep -Seconds 2; Start-Process '$Url'`"" -WindowStyle Hidden
+            Write-Host "[시작] 웹 서버를 시작합니다..." -ForegroundColor Green
+            $isFirstRun = $false
+        } else {
+            Write-Host ""
+            Write-Host "[재시작] 업데이트가 적용되어 웹 서버를 다시 시작합니다..." -ForegroundColor Cyan
+        }
+        Write-Host ""
+
+        # uvicorn은 정상 INFO 로그를 stderr로 출력하므로 ErrorActionPreference를 Continue로 전환
+        $ErrorActionPreference = "Continue"
+        & $venvPy -m uvicorn app.server:app --host 127.0.0.1 --port $Port
+        $exitCode = $LASTEXITCODE
+        $ErrorActionPreference = "Stop"
+
+        $wantRestart = ($exitCode -eq 42) -or (Test-Path -LiteralPath $RestartFlag)
+        if ($wantRestart) {
+            if (Test-Path -LiteralPath $RestartFlag) {
+                Remove-Item -LiteralPath $RestartFlag -Force -ErrorAction SilentlyContinue
+            }
+            Start-Sleep -Milliseconds 700
+            continue
+        }
+
+        Write-Host ""
+        if ($exitCode -ne 0) {
+            Write-Host "[오류] 서버가 비정상 종료되었습니다. (종료 코드: $exitCode)" -ForegroundColor Red
+            Write-Host "상세 로그가 저장되었습니다: $LogFile" -ForegroundColor Yellow
+        } else {
+            Write-Host "[안내] 서버가 종료되었습니다." -ForegroundColor Yellow
+        }
+        break
     }
 }
 catch {
